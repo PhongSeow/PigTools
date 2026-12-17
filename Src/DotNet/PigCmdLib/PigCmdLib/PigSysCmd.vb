@@ -4,7 +4,7 @@
 '* License: Copyright (c) 2022-2023 Seow Phong, For more details, see the MIT LICENSE file included with this distribution.
 '* Describe: 系统操作的命令|Commands for system operation
 '* Home Url: https://www.seowphong.com or https://en.seowphong.com
-'* Version: 1.33
+'* Version: 1.35
 '* Create Time: 2/6/2022
 '* 1.1  3/6/2022  Add GetListenPortProcID
 '* 1.2  7/6/2022  Add GetOSCaption
@@ -37,6 +37,7 @@
 '* 1.31  13/12/2024 Modify GetAllProcCmdList
 '* 1.32  19/12/2024 Modify GetAllProcCmdList,ColNameLine,BcpLine
 '* 1.33  7/2/2025 Modify GetProcCmdInf
+'* 1.35  17/12/2026 Modify GetAllProcCmdList
 '**********************************
 Imports System.Security.Cryptography
 Imports PigCmdLib.PigSysCmd
@@ -1711,8 +1712,8 @@ Public Class PigSysCmd
             If Me.IsWindows = True And IsGetWinUserName = True Then
                 Dim sTmp As New StruTmp
                 sTmp.Reset()
-                Dim strUserList As String = "<system>"
-                strCmd = "query user"
+                Dim strUserList As String = "<Services><Console>"
+                strCmd = "tasklist"
                 LOG.StepName = "CmdShell"
                 LOG.Ret = Me.mPigCmdApp.CmdShell(strCmd, PigCmdApp.EnmStandardOutputReadType.StringArray)
                 If LOG.Ret <> "OK" Then
@@ -1723,8 +1724,11 @@ Public Class PigSysCmd
                     LOG.AddStepNameInf(strCmd)
                     Throw New Exception(LOG.Ret)
                 End If
-                For i = 1 To Me.mPigCmdApp.StandardOutputArray.Length - 1
+                sTmp.Reset()
+                For i = 1 To mPigCmdApp.StandardOutputArray.Length - 1
+                    Dim intPID As Integer, strProcName As String, bolIsDo As Boolean = False, strUserName As String = ""
                     With sTmp
+                        '映像名称                       PID 会话名              会话#       内存使用
                         .ResetLine()
                         .BeginStr = "{{" : .EndStr = "}}"
                         LOG.StepName = "StrSpaceMulti2One"
@@ -1734,58 +1738,111 @@ Public Class PigSysCmd
                         End If
                         .LineIn = .BeginStr & Replace(.LineIn, "><", "}}{{") & .EndStr
                         .CutLineIn2StrTmp()
-                        Dim strTmp As String = Replace(.StrTmp, "<", ""）
-                        strTmp = Replace(strTmp, ">", "")
-                        strUserList &= "<" & strTmp & ">"
-                    End With
-                Next
-                Do While True
-                    Dim strUserName As String = Me.mPigFunc.GetStr(strUserList, "<", ">")
-                    If strUserName = "" Then Exit Do
-                    strCmd = "query process " & strUserName
-                    LOG.StepName = "CmdShell"
-                    LOG.Ret = Me.mPigCmdApp.CmdShell(strCmd, PigCmdApp.EnmStandardOutputReadType.StringArray)
-                    If LOG.Ret <> "OK" Then
-                        LOG.AddStepNameInf(strCmd)
-                        Throw New Exception(LOG.Ret)
-                    ElseIf Me.mPigCmdApp.StandardError <> "" Then
-                        LOG.Ret = Me.mPigCmdApp.StandardError
-                        LOG.AddStepNameInf(strCmd)
-                        Throw New Exception(LOG.Ret)
-                    End If
-                    sTmp.Reset()
-                    For i = 1 To mPigCmdApp.StandardOutputArray.Length - 1
-                        Dim intPID As Integer, bolIsDo As Boolean = False
-                        With sTmp
-                            .ResetLine()
-                            .BeginStr = "{{" : .EndStr = "}}"
-                            LOG.StepName = "StrSpaceMulti2One"
-                            Me.mPigFunc.StrSpaceMulti2One(mPigCmdApp.StandardOutputArray(i), .LineIn, True)
-                            If LOG.Ret <> "OK" Then
-                                LOG.AddStepNameInf(mPigCmdApp.StandardOutputArray(i))
-                            End If
-                            .LineIn = .BeginStr & Replace(.LineIn, "><", "}}{{") & .EndStr
+                        strProcName = .StrTmp
+                        strProcName = Replace(strProcName, "<", "")
+                        strProcName = Replace(strProcName, ">", "")
+                        .CutLineIn2StrTmp()
+                        If IsNumeric(.StrTmp) = True Then
+                            bolIsDo = True
+                            intPID = .IntTmp
                             .CutLineIn2StrTmp()
-                            .CutLineIn2StrTmp()
-                            .CutLineIn2StrTmp()
-                            .CutLineIn2StrTmp()
-                            If IsNumeric(.StrTmp) = True Then
-                                bolIsDo = True
-                                intPID = .IntTmp
-                            End If
-                        End With
-                        If bolIsDo = True Then
-                            For j = 0 To OutList.Length - 1
-                                With OutList(j)
-                                    If .PID = intPID Then
-                                        .ProcUserName = strUserName
-                                        Exit For
-                                    End If
-                                End With
-                            Next
+                            strUserName = .StrTmp
                         End If
-                    Next
-                Loop
+                    End With
+                    If bolIsDo = True Then
+                        For j = 0 To OutList.Length - 1
+                            With OutList(j)
+                                If .PID = intPID Then
+                                    .ProcUserName = strUserName
+                                    Exit For
+                                End If
+                            End With
+                        Next
+                    End If
+                Next
+
+                'strCmd = "whoami"
+                'LOG.StepName = "CmdShell"
+                'LOG.Ret = Me.mPigCmdApp.CmdShell(strCmd, PigCmdApp.EnmStandardOutputReadType.FullString)
+                'If LOG.Ret <> "OK" Then
+                '    LOG.AddStepNameInf(strCmd)
+                '    Throw New Exception(LOG.Ret)
+                'End If
+                'strUserList &= "<" & Replace(Me.mPigCmdApp.StandardOutput, Me.OsCrLf, "") & ">"
+                'strCmd = "query user"
+                'LOG.StepName = "CmdShell"
+                'LOG.Ret = Me.mPigCmdApp.CmdShell(strCmd, PigCmdApp.EnmStandardOutputReadType.StringArray)
+                'If LOG.Ret <> "OK" Then
+                '    LOG.AddStepNameInf(strCmd)
+                '    Throw New Exception(LOG.Ret)
+                'ElseIf Me.mPigCmdApp.StandardError <> "" Then
+                '    LOG.Ret = Me.mPigCmdApp.StandardError
+                '    LOG.AddStepNameInf(strCmd)
+                '    Throw New Exception(LOG.Ret)
+                'End If
+                'For i = 1 To Me.mPigCmdApp.StandardOutputArray.Length - 1
+                '    With sTmp
+                '        .ResetLine()
+                '        .BeginStr = "{{" : .EndStr = "}}"
+                '        LOG.StepName = "StrSpaceMulti2One"
+                '        Me.mPigFunc.StrSpaceMulti2One(mPigCmdApp.StandardOutputArray(i), .LineIn, True)
+                '        If LOG.Ret <> "OK" Then
+                '            LOG.AddStepNameInf(mPigCmdApp.StandardOutputArray(i))
+                '        End If
+                '        .LineIn = .BeginStr & Replace(.LineIn, "><", "}}{{") & .EndStr
+                '        .CutLineIn2StrTmp()
+                '        Dim strTmp As String = Replace(.StrTmp, "<", ""）
+                '        strTmp = Replace(strTmp, ">", "")
+                '        strUserList &= "<" & strTmp & ">"
+                '    End With
+                'Next
+                'Do While True
+                '    Dim strUserName As String = Me.mPigFunc.GetStr(strUserList, "<", ">")
+                '    If strUserName = "" Then Exit Do
+                '    strCmd = "query process " & strUserName
+                '    LOG.StepName = "CmdShell"
+                '    LOG.Ret = Me.mPigCmdApp.CmdShell(strCmd, PigCmdApp.EnmStandardOutputReadType.StringArray)
+                '    If LOG.Ret <> "OK" Then
+                '        LOG.AddStepNameInf(strCmd)
+                '        Throw New Exception(LOG.Ret)
+                '    ElseIf Me.mPigCmdApp.StandardError <> "" Then
+                '        LOG.Ret = Me.mPigCmdApp.StandardError
+                '        LOG.AddStepNameInf(strCmd)
+                '        Throw New Exception(LOG.Ret)
+                '    End If
+                '    sTmp.Reset()
+                '    For i = 1 To mPigCmdApp.StandardOutputArray.Length - 1
+                '        Dim intPID As Integer, bolIsDo As Boolean = False
+                '        With sTmp
+                '            .ResetLine()
+                '            .BeginStr = "{{" : .EndStr = "}}"
+                '            LOG.StepName = "StrSpaceMulti2One"
+                '            Me.mPigFunc.StrSpaceMulti2One(mPigCmdApp.StandardOutputArray(i), .LineIn, True)
+                '            If LOG.Ret <> "OK" Then
+                '                LOG.AddStepNameInf(mPigCmdApp.StandardOutputArray(i))
+                '            End If
+                '            .LineIn = .BeginStr & Replace(.LineIn, "><", "}}{{") & .EndStr
+                '            .CutLineIn2StrTmp()
+                '            .CutLineIn2StrTmp()
+                '            .CutLineIn2StrTmp()
+                '            .CutLineIn2StrTmp()
+                '            If IsNumeric(.StrTmp) = True Then
+                '                bolIsDo = True
+                '                intPID = .IntTmp
+                '            End If
+                '        End With
+                '        If bolIsDo = True Then
+                '            For j = 0 To OutList.Length - 1
+                '                With OutList(j)
+                '                    If .PID = intPID Then
+                '                        .ProcUserName = strUserName
+                '                        Exit For
+                '                    End If
+                '                End With
+                '            Next
+                '        End If
+                '    Next
+                'Loop
             End If
             If IsDetailProcInf = True Then
                 For i = 0 To OutList.Length - 1

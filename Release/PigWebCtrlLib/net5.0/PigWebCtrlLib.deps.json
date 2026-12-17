@@ -6,9 +6,9 @@
   "compilationOptions": {},
   "targets": {
     ".NETCoreApp,Version=v5.0": {
-      "PigWebCtrlLib/2.2.100": {
+      "PigWebCtrlLib/2.2.102": {
         "dependencies": {
-          "PigCmdLib": "2.5.10"
+          "PigCmdLib": "2.5.12"
         },
         "runtime": {
           "PigWebCtrlLib.dll": {}
@@ -21,14 +21,14 @@
           "System.Security.Principal.Windows": "5.0.0"
         }
       },
-      "PigCmdLib/2.5.10": {
+      "PigCmdLib/2.5.12": {
         "dependencies": {
           "PigToolsLiteLib": "3.6.32"
         },
         "runtime": {
           "lib/net5.0/PigCmdLib.dll": {
-            "assemblyVersion": "2.5.10.0",
-            "fileVersion": "2.5.10.0"
+            "assemblyVersion": "2.5.12.0",
+            "fileVersion": "2.5.12.0"
           }
         }
       },
@@ -53,7 +53,7 @@
     }
   },
   "libraries": {
-    "PigWebCtrlLib/2.2.100": {
+    "PigWebCtrlLib/2.2.102": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
@@ -72,12 +72,12 @@
       "path": "microsoft.win32.registry/5.0.0",
       "hashPath": "microsoft.win32.registry.5.0.0.nupkg.sha512"
     },
-    "PigCmdLib/2.5.10": {
+    "PigCmdLib/2.5.12": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-qdGIdravTaGtzaY4QhwZgyNU1Y27cngvqV7VISXLYKVZJNMxO/1hSbXK5SJhJR4o8uUFmNtgwmFpk7Ek+df6jw==",
-      "path": "pigcmdlib/2.5.10",
-      "hashPath": "pigcmdlib.2.5.10.nupkg.sha512"
+      "sha512": "sha512-o1nVkF/ocIbGeJHtA75jqyBU7gNk16QqsRmU9w3ajMHVXE+p2S7mpjnzkOWKjjxSEDsssU+MoR13lKafwPObVQ==",
+      "path": "pigcmdlib/2.5.12",
+      "hashPath": "pigcmdlib.2.5.12.nupkg.sha512"
     },
     "PigToolsLiteLib/3.6.32": {
       "type": "package",
